@@ -1,1 +1,1058 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+<title>Crypto Pop 即時觀察器</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, "Microsoft JhengHei", sans-serif;
+  background: linear-gradient(135deg, #fff8e7, #eefaff, #f8efff);
+  color: #253047;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 30px 20px;
+}
+
+header {
+  margin-bottom: 25px;
+}
+
+h1 {
+  font-size: 34px;
+  margin: 0 0 8px;
+}
+
+.subtitle {
+  color: #74809a;
+}
+
+.controls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 22px 0;
+}
+
+select {
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 2px solid #e6e9f2;
+  background: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.status {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 30px;
+  font-size: 14px;
+  background: #fff1f1;
+}
+
+.connected {
+  background: #e7fff1;
+  color: #15915a;
+}
+
+.disconnected {
+  background: #fff0f0;
+  color: #d85050;
+}
+
+.hero {
+  background: white;
+  border-radius: 24px;
+  padding: 30px;
+  box-shadow: 0 12px 35px rgba(60,80,120,.08);
+  margin: 20px 0;
+  border: 3px solid rgba(255,255,255,.7);
+}
+
+.pair {
+  color: #7d879c;
+  font-size: 15px;
+}
+
+.price {
+  font-size: 50px;
+  font-weight: 800;
+  margin: 10px 0;
+}
+
+.time {
+  font-family: monospace;
+  color: #8490a5;
+}
+
+.tick {
+  font-size: 19px;
+  font-weight: bold;
+  margin: 10px 0;
+}
+
+.up {
+  color: #16a56a;
+}
+
+.down {
+  color: #ed5267;
+}
+
+.neutral {
+  color: #718096;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.card {
+  background: white;
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 8px 25px rgba(70,80,120,.06);
+}
+
+.card:nth-child(1) {
+  background: #fff7d9;
+}
+
+.card:nth-child(2) {
+  background: #e8f8ff;
+}
+
+.card:nth-child(3) {
+  background: #f4ebff;
+}
+
+.card:nth-child(4) {
+  background: #eafff1;
+}
+
+.card:nth-child(5) {
+  background: #fff0f4;
+}
+
+.card:nth-child(6) {
+  background: #fff9e9;
+}
+
+.card-title {
+  font-size: 13px;
+  color: #778197;
+}
+
+.card-value {
+  font-size: 23px;
+  font-weight: bold;
+  margin-top: 8px;
+}
+
+.table-box {
+  background: white;
+  border-radius: 22px;
+  padding: 22px;
+  margin-top: 20px;
+  box-shadow: 0 8px 25px rgba(70,80,120,.06);
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid #eef0f5;
+}
+
+th {
+  color: #8490a5;
+  font-size: 13px;
+}
+
+td {
+  font-family: monospace;
+}
+
+.note {
+  margin-top: 22px;
+  color: #8a94a8;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+@media(max-width:700px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .price {
+    font-size: 36px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+<h1>🌈 Crypto Pop</h1>
+<div class="subtitle">
+即時加密貨幣毫秒行情觀察器
+</div>
+</header>
+
+<div class="controls">
+
+<select id="coinSelect">
+<option value="BTC-USD">₿ Bitcoin BTC</option>
+<option value="ETH-USD">Ξ Ethereum ETH</option>
+<option value="SOL-USD">◎ Solana SOL</option>
+<option value="DOGE-USD">🐶 Dogecoin DOGE</option>
+<option value="XRP-USD">XRP</option>
+<option value="ADA-USD">Cardano ADA</option>
+</select>
+
+<select id="currencySelect">
+<option value="USD">🇺🇸 USD</option>
+<option value="TWD">🇹🇼 TWD</option>
+<option value="EUR">🇪🇺 EUR</option>
+</select>
+
+</div>
+
+<div id="status" class="status disconnected">
+● 連線中...
+</div>
+
+<div class="hero">
+
+<div id="pair" class="pair">
+BTC / USD
+</div>
+
+<div id="price" class="price">
+等待行情...
+</div>
+
+<div id="tick" class="tick neutral">
+--
+</div>
+
+<div id="time" class="time">
+--:--:--.---
+</div>
+
+</div>
+
+<div class="grid">
+
+<div class="card">
+<div class="card-title">⚡ 10 秒</div>
+<div id="change10" class="card-value">累積中...</div>
+</div>
+
+<div class="card">
+<div class="card-title">⏱ 30 秒</div>
+<div id="change30" class="card-value">累積中...</div>
+</div>
+
+<div class="card">
+<div class="card-title">🕐 1 分鐘</div>
+<div id="change60" class="card-value">累積中...</div>
+</div>
+
+<div class="card">
+<div class="card-title">🚀 10 秒最高</div>
+<div id="high10" class="card-value">--</div>
+</div>
+
+<div class="card">
+<div class="card-title">🌱 10 秒最低</div>
+<div id="low10" class="card-value">--</div>
+</div>
+
+<div class="card">
+<div class="card-title">🧭 短線狀態</div>
+<div id="signal" class="card-value">⚪ 累積資料</div>
+</div>
+
+</div>
+
+<div class="table-box">
+
+<h2>✨ 最近價格跳動</h2>
+
+<table>
+<thead>
+<tr>
+<th>時間</th>
+<th>價格</th>
+<th>方向</th>
+</tr>
+</thead>
+
+<tbody id="ticks"></tbody>
+
+</table>
+</div>
+
+<div class="note">
+資料來源：Coinbase 公開市場 WebSocket 行情。<br>
+本網站僅供行情觀察與程式學習，不執行交易，也不構成投資建議。<br>
+畫面毫秒時間為瀏覽器接收到行情時的本機時間，不代表交易所每毫秒產生一筆行情。
+</div>
+
+</div>
+
+<script>
+
+const WS_URL =
+"wss://advanced-trade-ws.coinbase.com";
+
+let ws;
+
+let product =
+"BTC-USD";
+
+let displayCurrency =
+"USD";
+
+let lastPrice =
+null;
+
+let history =
+[];
+
+let ticks =
+[];
+
+const rates = {
+  USD: 1,
+  TWD: 32.5,
+  EUR: 0.86
+};
+
+const symbols = {
+  USD: "$",
+  TWD: "NT$",
+  EUR: "€"
+};
+
+function connect() {
+
+  if(ws) {
+    ws.close();
+  }
+
+  history = [];
+  ticks = [];
+  lastPrice = null;
+
+  resetDisplay();
+
+  ws =
+  new WebSocket(
+    WS_URL
+  );
+
+  ws.onopen =
+  () => {
+
+    statusBox(
+      true
+    );
+
+    ws.send(
+      JSON.stringify({
+        type:"subscribe",
+        product_ids:[
+          product
+        ],
+        channel:"ticker"
+      })
+    );
+
+  };
+
+  ws.onmessage =
+  event => {
+
+    try {
+
+      const data =
+      JSON.parse(
+        event.data
+      );
+
+      if(!data.events) {
+        return;
+      }
+
+      data.events.forEach(
+        e => {
+
+          if(!e.tickers) {
+            return;
+          }
+
+          e.tickers.forEach(
+            ticker => {
+
+              if(
+                ticker.product_id
+                === product
+                &&
+                ticker.price
+              ) {
+
+                update(
+                  parseFloat(
+                    ticker.price
+                  )
+                );
+
+              }
+
+            }
+          );
+
+        }
+      );
+
+    } catch(error) {
+
+      console.log(
+        error
+      );
+
+    }
+
+  };
+
+  ws.onclose =
+  () => {
+
+    statusBox(
+      false
+    );
+
+  };
+
+}
+
+function statusBox(ok) {
+
+  const el =
+  document.getElementById(
+    "status"
+  );
+
+  if(ok) {
+
+    el.textContent =
+    "● 即時行情已連線";
+
+    el.className =
+    "status connected";
+
+  } else {
+
+    el.textContent =
+    "● 行情連線中斷";
+
+    el.className =
+    "status disconnected";
+
+  }
+
+}
+
+function converted(
+  usd
+) {
+
+  return (
+    usd *
+    rates[
+      displayCurrency
+    ]
+  );
+
+}
+
+function money(
+  usd
+) {
+
+  const value =
+  converted(
+    usd
+  );
+
+  return (
+    symbols[
+      displayCurrency
+    ]
+    +
+    value.toLocaleString(
+      "en-US",
+      {
+        minimumFractionDigits:2,
+        maximumFractionDigits:2
+      }
+    )
+  );
+
+}
+
+function update(
+  price
+) {
+
+  const now =
+  Date.now();
+
+  history.push({
+    time:now,
+    price:price
+  });
+
+  history =
+  history.filter(
+    x =>
+    now-x.time
+    <=120000
+  );
+
+  document.getElementById(
+    "price"
+  ).textContent =
+  money(
+    price
+  );
+
+  document.getElementById(
+    "pair"
+  ).textContent =
+  product.split("-")[0]
+  +
+  " / "
+  +
+  displayCurrency;
+
+  const date =
+  new Date(now);
+
+  const time =
+  date.toLocaleTimeString(
+    "zh-TW",
+    {
+      hour12:false
+    }
+  )
+  +
+  "."
+  +
+  String(
+    date.getMilliseconds()
+  ).padStart(
+    3,
+    "0"
+  );
+
+  document.getElementById(
+    "time"
+  ).textContent =
+  time;
+
+  if(
+    lastPrice !== null
+  ) {
+
+    const diff =
+    price-lastPrice;
+
+    const tick =
+    document.getElementById(
+      "tick"
+    );
+
+    if(diff>0) {
+
+      tick.textContent =
+      "▲ +"
+      +
+      money(
+        diff
+      );
+
+      tick.className =
+      "tick up";
+
+    } else if(diff<0) {
+
+      tick.textContent =
+      "▼ "
+      +
+      money(
+        diff
+      );
+
+      tick.className =
+      "tick down";
+
+    } else {
+
+      tick.textContent =
+      "—";
+
+      tick.className =
+      "tick neutral";
+
+    }
+
+  }
+
+  calculate(
+    price,
+    now
+  );
+
+  addTick(
+    price,
+    now
+  );
+
+  lastPrice =
+  price;
+
+}
+
+function oldPrice(
+  seconds,
+  now
+) {
+
+  const target =
+  now-
+  seconds*1000;
+
+  for(
+    let i=
+    history.length-1;
+    i>=0;
+    i--
+  ) {
+
+    if(
+      history[i].time
+      <=target
+    ) {
+
+      return history[i];
+
+    }
+
+  }
+
+  return null;
+
+}
+
+function calculate(
+  price,
+  now
+) {
+
+  const periods = [
+    [10,"change10"],
+    [30,"change30"],
+    [60,"change60"]
+  ];
+
+  let values = [];
+
+  periods.forEach(
+    p => {
+
+      const old =
+      oldPrice(
+        p[0],
+        now
+      );
+
+      const el =
+      document.getElementById(
+        p[1]
+      );
+
+      if(!old) {
+
+        el.textContent =
+        "累積中...";
+
+        values.push(
+          null
+        );
+
+        return;
+      }
+
+      const percent =
+      (
+        (price-old.price)
+        /
+        old.price
+      )
+      *100;
+
+      el.textContent =
+      (
+        percent>=0
+        ? "+"
+        : ""
+      )
+      +
+      percent.toFixed(3)
+      +
+      "%";
+
+      el.className =
+      "card-value "
+      +
+      (
+        percent>0
+        ? "up"
+        :
+        percent<0
+        ? "down"
+        :
+        "neutral"
+      );
+
+      values.push(
+        percent
+      );
+
+    }
+  );
+
+  const last10 =
+  history.filter(
+    x =>
+    now-x.time
+    <=10000
+  );
+
+  if(last10.length) {
+
+    const prices =
+    last10.map(
+      x=>x.price
+    );
+
+    document.getElementById(
+      "high10"
+    ).textContent =
+    money(
+      Math.max(
+        ...prices
+      )
+    );
+
+    document.getElementById(
+      "low10"
+    ).textContent =
+    money(
+      Math.min(
+        ...prices
+      )
+    );
+
+  }
+
+  signal(
+    values
+  );
+
+}
+
+function signal(
+  values
+) {
+
+  const el =
+  document.getElementById(
+    "signal"
+  );
+
+  if(
+    values.includes(
+      null
+    )
+  ) {
+
+    el.textContent =
+    "⚪ 累積資料";
+
+    return;
+  }
+
+  if(
+    values.every(
+      x=>x>0
+    )
+  ) {
+
+    el.textContent =
+    "🟢 短線偏強";
+
+    el.className =
+    "card-value up";
+
+  } else if(
+    values.every(
+      x=>x<0
+    )
+  ) {
+
+    el.textContent =
+    "🔴 短線偏弱";
+
+    el.className =
+    "card-value down";
+
+  } else {
+
+    el.textContent =
+    "🟡 震盪";
+
+    el.className =
+    "card-value neutral";
+
+  }
+
+}
+
+function addTick(
+  price,
+  now
+) {
+
+  let direction =
+  "—";
+
+  let cls =
+  "neutral";
+
+  if(
+    lastPrice !== null
+  ) {
+
+    if(
+      price>lastPrice
+    ) {
+
+      direction =
+      "▲";
+
+      cls =
+      "up";
+
+    } else if(
+      price<lastPrice
+    ) {
+
+      direction =
+      "▼";
+
+      cls =
+      "down";
+
+    }
+
+  }
+
+  ticks.unshift({
+    price,
+    now,
+    direction,
+    cls
+  });
+
+  ticks =
+  ticks.slice(
+    0,
+    30
+  );
+
+  renderTicks();
+
+}
+
+function renderTicks() {
+
+  const body =
+  document.getElementById(
+    "ticks"
+  );
+
+  body.innerHTML =
+  "";
+
+  ticks.forEach(
+    t => {
+
+      const d =
+      new Date(
+        t.now
+      );
+
+      const time =
+      d.toLocaleTimeString(
+        "zh-TW",
+        {
+          hour12:false
+        }
+      )
+      +
+      "."
+      +
+      String(
+        d.getMilliseconds()
+      ).padStart(
+        3,
+        "0"
+      );
+
+      const tr =
+      document.createElement(
+        "tr"
+      );
+
+      tr.innerHTML =
+      `
+      <td>${time}</td>
+      <td>${money(t.price)}</td>
+      <td class="${t.cls}">
+      ${t.direction}
+      </td>
+      `;
+
+      body.appendChild(
+        tr
+      );
+
+    }
+  );
+
+}
+
+function resetDisplay() {
+
+  document.getElementById(
+    "price"
+  ).textContent =
+  "等待行情...";
+
+  document.getElementById(
+    "change10"
+  ).textContent =
+  "累積中...";
+
+  document.getElementById(
+    "change30"
+  ).textContent =
+  "累積中...";
+
+  document.getElementById(
+    "change60"
+  ).textContent =
+  "累積中...";
+
+  document.getElementById(
+    "signal"
+  ).textContent =
+  "⚪ 累積資料";
+
+  document.getElementById(
+    "ticks"
+  ).innerHTML =
+  "";
+
+}
+
+document.getElementById(
+  "coinSelect"
+).addEventListener(
+  "change",
+  e => {
+
+    product =
+    e.target.value;
+
+    connect();
+
+  }
+);
+
+document.getElementById(
+  "currencySelect"
+).addEventListener(
+  "change",
+  e => {
+
+    displayCurrency =
+    e.target.value;
+
+    if(lastPrice) {
+
+      document.getElementById(
+        "price"
+      ).textContent =
+      money(
+        lastPrice
+      );
+
+      document.getElementById(
+        "pair"
+      ).textContent =
+      product.split("-")[0]
+      +
+      " / "
+      +
+      displayCurrency;
+
+    }
+
+  }
+);
+
+connect();
+
+</script>
+
+</body>
+</html>
